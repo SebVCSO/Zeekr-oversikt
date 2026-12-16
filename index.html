@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zeekr-oppfølging</title>
+<meta name="claude:search" content="Delt oppfølgingssystem for Zeekr-saker med egne faner for tickets, PREclaims og claims. Brukerne registrerer saker, setter status med hurtigknapper, legger til notater, setter oppfølgingsdato og lager PREclaim eller claim direkte fra en sak. Søk, filtrer på person og status, sorter kolonner og se hvem som har hva åpent. Lys tabellvisning med rosa markering av saker som står stille. Fungerer som en enkel sakslogg eller garantitracker for verksted.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f3f8);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4b5c);--soft:light-dark(#4a6773,#9cc0cc);--hot:#ff2e7e;--hotink:light-dark(#d1135e,#ff6fa3);--hotbg:light-dark(#ffe1ec,#4a1630);--ok:light-dark(#0d7a52,#5fd6a4);--okbg:light-dark(#dcf5ea,#103f30);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbe1df,#4a1c1a);--mid:light-dark(#e9f6fa,#0f3a4b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:20px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 8px}
+header p{margin:6px 0 0;color:var(--soft);max-width:70ch}
+.figs{display:flex;flex-wrap:wrap;gap:8px 10px;margin:18px 0 6px}
+.fig{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 14px 8px 12px;border-radius:10px;min-height:44px;border:1px solid transparent}
+.fig:hover{background:var(--card)}
+.fig:focus-visible{outline:3px solid var(--hot)}
+.fig[aria-pressed=true]{background:var(--card);border-color:var(--ink)}
+.fig.static{cursor:default}.fig.static:hover{background:none}
+.fig b{display:block;font:600 30px/1 "Space Grotesk",sans-serif}
+.fig span{font-size:14px;color:var(--soft)}
+.fig.hot b{color:var(--hotink)}
+.people{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.people button{min-height:36px;padding:4px 12px;font-weight:500;font-size:14px;border-color:var(--line);background:var(--card);border-radius:99px}
+.people button b{font-weight:600}
+.people button .h{color:var(--hotink);font-weight:600}
+.people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.people button[aria-pressed=true] .h{color:inherit}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-top:18px}
+nav.tabs a{flex:none;padding:12px 18px;min-height:44px;text-decoration:none;color:var(--ink);font:600 16px "Space Grotesk",sans-serif;border-radius:10px 10px 0 0}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a small{font:500 13px Inter,sans-serif;opacity:.75;margin-left:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:16px 0}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--soft);gap:3px}
+.bar .grow{flex:1 1 220px}
+.bar .msort{display:none}
+.minewrap{position:relative;display:flex;gap:4px}
+#mineSwitch{padding:0 12px}
+#mine[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.15);width:220px}
+.pop p{margin:0 0 8px;font-size:14px}
+.pop div{display:grid;gap:6px}
+input,select,textarea,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:disabled,select:disabled,textarea:disabled{opacity:1;background:var(--mid)}
+textarea{min-height:88px;resize:vertical}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.tablewrap{background:var(--card);border-radius:14px;overflow-x:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap;background:var(--mid)}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:28px}
+th button:focus-visible{outline:3px solid var(--hot)}
+th[aria-sort] button{color:var(--ink)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--mid)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.desc{max-width:34ch;color:var(--soft)}
+td.desc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+td b{font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--mid)}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.wait{background:var(--hotbg);color:var(--hotink)}
+.pill.us{background:var(--ink);color:var(--bg)}
+.late{color:var(--hotink);font-weight:600}
+.due{background:var(--hotbg);color:var(--hotink);font-weight:600;padding:1px 6px;border-radius:6px}
+.empty{padding:40px 16px;text-align:center;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);padding:10px 0 32px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center}
+.note span:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.msg{padding:10px 14px;border-radius:10px;background:var(--hotbg);margin:10px 0}
+dialog{border:0;border-radius:16px;padding:0;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(6,34,46,.55)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
+.dbody{padding:18px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:12px}
+.grid label,.full,.fol{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--soft)}
+.full{margin-top:12px}
+.fol{grid-column:1/-1}
+.fol div{display:flex;flex-wrap:wrap;gap:6px}
+.fol input{width:auto;flex:0 1 180px}
+.fol button,.chips button{min-height:44px;padding:0 12px;font-weight:500;border-color:var(--line)}
+.req>span:first-child::after{content:" *";color:var(--hotink)}
+.dfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
+.dfoot div{display:flex;gap:10px;flex-wrap:wrap}
+.sec{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sec h3{margin:0 0 8px;font:600 14px Inter,sans-serif;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button.st{border-color:var(--ink);font-weight:600}
+.rel{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.rel button{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;width:100%;padding:8px 12px;border-radius:8px;background:var(--mid);cursor:pointer;min-height:44px;font-size:15px}
+.rel button:focus-visible{outline:3px solid var(--hot)}
+.rel small{color:var(--soft);font-size:13px}
+.log ol{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+.log li{background:var(--mid);border-radius:8px;padding:8px 12px;font-size:15px;white-space:pre-wrap}
+.log li small{display:block;color:var(--soft);font-size:13px;white-space:normal}
+.addnote{display:flex;gap:8px;align-items:end}
+.addnote textarea{min-height:44px}
+.meta{font-size:13px;color:var(--soft);margin-top:12px}
+.warn{color:var(--hotink);font-size:13px;margin-top:6px;min-height:1em;white-space:pre-line}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px)}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{border-color:var(--bg);color:var(--bg);min-height:36px;padding:0 12px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.bar .msort{display:flex;flex:1 1 100%}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}td.desc{max-width:none}.fig b{font-size:24px}.pop{left:0;right:auto;max-width:calc(100vw - 32px)}}
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:var(--bg,#dff1f7)}
+.gate label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+.gate form{width:min(380px,100%);display:grid;gap:14px;padding:26px;border-radius:16px;background:var(--card);box-shadow:0 10px 40px rgba(6,34,46,.18)}
+.gate h1{margin:0;font-size:1.6rem}
+.gate p{margin:0}
+.gate .who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gate .who button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gate .gmsg{min-height:1.2em;color:var(--hotink);font-weight:600}
+#logout{margin-left:8px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?(h.dataset.l||h.textContent):''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="backend.js"></script>
+</head>
+<body>
+<div class="gate" id="gate" hidden><form id="gForm" novalidate>
+<h1>Zeekr-oppfølging</h1>
+<p>Hvem er du?</p>
+<div class="who" id="gWho"></div>
+<label>Passord<input id="gPw" type="password" autocomplete="current-password"></label>
+<button type="submit" class="pri">Logg inn</button>
+<p class="gmsg" id="gMsg" role="alert"></p>
+</form></div><div class="wrap">
+<header>
+<h1>Zeekr-oppfølging</h1>
+<p>Tickets, PREclaims og claims vi har sendt til Zeekr – samlet på ett sted, så alle ser status og hva som må følges opp.</p>
+<div class="figs" id="figs"></div>
+<div class="people" id="people" aria-label="Åpne saker per person"></div>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Rapporttype"></nav>
+
+<div class="msg" id="msg" role="status" hidden></div>
+
+<div class="bar">
+<label class="grow">Søk<input id="q" type="search" placeholder="Nr, regnr, VIN, AO, op.nr, beskrivelse, notat …" autocomplete="off"></label>
+<div class="minewrap"><button id="mine" type="button" aria-pressed="false">Mine saker</button><button id="mineSwitch" type="button" aria-label="Bytt hvem du er" aria-expanded="false" aria-controls="minePop" title="Bytt person">▾</button>
+<div class="pop" id="minePop" hidden><p>Hvem er du?</p><div id="mineList"></div></div></div>
+<label>Sendt av<select id="fSender"><option value="">Alle</option></select></label>
+<label>Status<select id="fStatus"></select></label>
+<label>Fra dato<input id="fFrom" type="date"></label>
+<label>Til dato<input id="fTo" type="date"></label>
+<label class="msort">Sorter etter<select id="fSort"></select></label>
+<button id="reset" type="button">Nullstill</button>
+<button id="add" class="pri" type="button" hidden>+ Ny</button>
+</div>
+
+<div class="tablewrap"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table><div class="empty" id="empty">Laster saker …</div></div>
+<div class="note"><span id="count"></span><span><button id="exp" type="button" hidden>Last ned CSV</button><button id="copy" type="button">Kopier til Excel</button><button id="logout" type="button" hidden>Logg ut</button></span></div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+<form id="frm" novalidate>
+<div class="dhead"><h2 id="dTitle">Ny sak</h2><button type="button" id="dClose">Lukk</button></div>
+<div class="dbody">
+<div class="chips" id="quick" aria-label="Hurtigvalg for status"></div>
+<div class="grid">
+<label class="req"><span>Type</span><select id="fType"></select></label>
+<label class="req"><span id="lNo">Nr</span><input id="fNo" autocomplete="off"></label>
+<label id="wLink"><span id="lLink">Knyttet til</span><input id="fLink" autocomplete="off"></label>
+<label class="req"><span>Sendt dato</span><input id="fDate" type="date"></label>
+<label class="req"><span>Sendt av</span><select id="fWho"></select></label>
+<label class="req"><span>Status</span><select id="fStat"></select></label>
+<label>Modell<select id="fModel"></select></label>
+<label>Regnr<input id="fReg" autocomplete="off"></label>
+<label>VIN<input id="fVin" autocomplete="off"></label>
+<label>AO-nr<input id="fAo" autocomplete="off"></label>
+<label>Km-stand<input id="fKm" inputmode="numeric" autocomplete="off"></label>
+<label id="wCat">Kategori<select id="fCat"></select></label>
+<label id="wOp">Op.nr<input id="fOp" autocomplete="off"></label>
+<label id="wAmt"><span id="lAmt">Beløp (kr)</span><input id="fAmt" inputmode="decimal" autocomplete="off"></label>
+<div class="fol"><label for="fFollow">Følg opp (neste purredag)</label><div><input id="fFollow" type="date"><button type="button" data-add="3">+3 d</button><button type="button" data-add="7">+7 d</button><button type="button" data-add="14">+14 d</button><button type="button" data-add="0">Fjern</button></div></div>
+</div>
+<label class="full">Beskrivelse / feil<textarea id="fDesc"></textarea></label>
+<div class="warn" id="fWarn" role="alert"></div>
+<section class="sec" id="relBox" hidden><h3>Koblede saker og samme bil</h3><ul class="rel" id="relList"></ul></section>
+<section class="sec log" id="logBox" hidden>
+<h2>Oppfølging</h2>
+<div class="chips" id="tmpl" aria-label="Notatmaler"></div>
+<div class="addnote" id="noteRow"><label class="full" style="flex:1;margin:0">Nytt notat<textarea id="fNote" placeholder="F.eks. «Zeekr ber om bilder av skaden»"></textarea></label><button type="button" id="addNote">Legg til</button></div>
+<ol id="logList"></ol>
+</section>
+<div class="meta" id="dMeta"></div>
+</div>
+<div class="dfoot">
+<div><button type="button" id="del" class="danger" hidden>Slett</button><button type="button" id="delOk" class="danger" hidden>Bekreft – kan ikke angres</button><button type="button" id="restore" hidden>Gjenopprett</button></div>
+<div><button type="button" id="spawn" hidden>+ PREclaim fra denne</button><button type="button" id="closeCase" hidden>Lukk saken</button><button type="button" id="cancel">Avbryt</button><button type="submit" class="pri" id="save">Lagre</button></div>
+</div>
+</form>
+</dialog>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button type="button" id="toastBtn" hidden>Angre</button></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const TYPES={
+  ticket:{label:'Ticket',tab:'Tickets',no:'Ticketnr',link:'',amt:'',child:'preclaim',parent:'',status:['Sendt','Venter på svar','Mer info etterspurt','Besvart','Løst','Lukket'],quick:['Venter på svar','Mer info etterspurt','Besvart','Løst']},
+  preclaim:{label:'PREclaim',tab:'PREclaims',no:'PREclaim-nr',link:'Ticketnr',amt:'Estimert beløp (kr)',child:'claim',parent:'ticket',status:['Sendt','Venter på svar','Mer info etterspurt','Godkjent','Delvis godkjent','Avvist','Lukket'],quick:['Mer info etterspurt','Godkjent','Delvis godkjent','Avvist']},
+  claim:{label:'Claim',tab:'Claims',no:'Claim-nr',link:'PREclaim-nr',amt:'Claimbeløp (kr)',child:'',parent:'preclaim',status:['Sendt','Venter på svar','Mer info etterspurt','Godkjent','Delvis godkjent','Avvist','Kreditert','Lukket'],quick:['Mer info etterspurt','Godkjent','Avvist','Kreditert']}
+};
+const TABS=['ticket','preclaim','claim','all'];
+const CLOSED=new Set(['Besvart','Løst','Lukket','Godkjent','Delvis godkjent','Avvist','Kreditert']);
+const OKS=new Set(['Løst','Godkjent','Delvis godkjent','Kreditert','Besvart']);
+const US='Mer info etterspurt';
+const MODELS=['','Zeekr 001','Zeekr 7X','Zeekr X','Zeekr 009','Zeekr 7GT','Annet'];
+const CATS=['','Teknisk spørsmål','Software / OTA','Deler','Garanti','Skade / transport','Klargjøring','Annet'];
+const SENDERS=['Emirhan','Magnus','Serhat','Sebastian'];
+const TEMPLATES=['Bilder sendt til Zeekr','Logg/diagnose sendt','Zeekr ber om: ','Godkjent ___ kr','Avvist fordi: ','Mekaniker informert'];
+const FIELDS=['type','no','link','date','sender','status','model','regnr','vin','ao','km','category','opnr','amount','desc','follow'];
+const LATE=7;
+const nf=new Intl.NumberFormat('nb-NO',{maximumFractionDigits:2});
+
+const pad=n=>String(n).padStart(2,'0');
+const dayStr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dayStr(new Date());
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dayStr(d)};
+const isDay=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const dayNum=s=>{if(!isDay(s))return null;const [y,m,d]=s.split('-').map(Number);return Math.round(new Date(y,m-1,d).getTime()/864e5)};
+const fmtDate=s=>{if(!isDay(s))return '';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const fmtLocalDay=iso=>{const d=new Date(iso);return isNaN(d)?'':pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+const fmtStamp=iso=>{const d=new Date(iso);if(!iso||isNaN(d))return '';return fmtLocalDay(iso)+' kl. '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const amt=v=>isNum(v)?nf.format(v)+' kr':'';
+const xlNum=v=>isNum(v)?String(v).replace('.',','):(v??'');
+
+let db=null,user=null,me=null,canWrite=false,downloads=null,loadErr=false;
+const rows=new Map();
+const notes=new Map(); /* caseId -> [{id,at,by,text}] */
+let names={};
+let loaded=false;
+const sorts={};TABS.forEach(t=>sorts[t]={k:'date',dir:'desc'});
+let tab='ticket';
+
+const notesOf=id=>notes.get(id)||[];
+const senderName=r=>r.sender||(r.senderId?(names[r.senderId]?.name||'Ukjent'):'');
+const isOpen=r=>!CLOSED.has(r.status);
+const isUs=r=>r.status===US;
+const age=r=>isOpen(r)&&isDay(r.date)?dayNum(today())-dayNum(r.date):null;
+function lastAct(r){
+  let t=r.updatedAt>r.createdAt?r.updatedAt:r.createdAt;
+  for(const n of notesOf(r.id))if(n.at>t)t=n.at;
+  return t;
+}
+function idle(r){
+  if(!isOpen(r))return null;
+  const t=lastAct(r);
+  const d=t?dayStr(new Date(t)):r.date;
+  if(!isDay(d))return null;
+  return Math.max(0,dayNum(today())-dayNum(d));
+}
+const isLate=r=>(idle(r)??-1)>=LATE;
+const isDue=r=>isOpen(r)&&isDay(r.follow)&&r.follow<=today();
+const live=()=>[...rows.values()].filter(r=>!r.deleted);
+
+const COLS={
+  date:{l:'Sendt',v:r=>r.date||'',h:r=>esc(fmtDate(r.date)),c:'num'},
+  type:{l:'Type',v:r=>TYPES[r.type].label,h:r=>esc(TYPES[r.type].label)},
+  no:{l:'Nr',v:r=>r.no||'',h:r=>'<b>'+esc(r.no)+'</b>',c:'num'},
+  link:{l:'Knyttet til',v:r=>r.link||'',h:r=>esc(r.link)},
+  regnr:{l:'Regnr',v:r=>r.regnr||'',h:r=>esc(r.regnr)},
+  category:{l:'Kategori',v:r=>r.category||'',h:r=>esc(r.category)},
+  opnr:{l:'Op.nr',v:r=>r.opnr||'',h:r=>esc(r.opnr)},
+  amount:{l:'Beløp',v:r=>r.amount??'',s:r=>isNum(r.amount)?r.amount:-1,h:r=>esc(amt(r.amount)),c:'num'},
+  desc:{l:'Beskrivelse',v:r=>r.desc||'',h:r=>r.desc?'<span>'+esc(r.desc)+'</span>':'',c:'desc'},
+  sender:{l:'Sendt av',v:r=>senderName(r),h:r=>esc(senderName(r))},
+  status:{l:'Status',v:r=>r.status||'',h:r=>{const s=r.status||'';const cls=isUs(r)?'us':OKS.has(s)?'ok':s==='Avvist'?'bad':isOpen(r)&&isLate(r)?'wait':'';return '<span class="pill '+cls+'">'+esc(isUs(r)?'Hos oss (mer info)':s)+'</span>'}},
+  follow:{l:'Følg opp',v:r=>isOpen(r)&&isDay(r.follow)?r.follow:'',s:r=>isOpen(r)&&isDay(r.follow)?r.follow:'9999',h:r=>!isOpen(r)||!isDay(r.follow)?'':(isDue(r)?'<span class="due">'+esc(fmtDate(r.follow))+'</span>':esc(fmtDate(r.follow))),c:'num'},
+  idle:{l:'Dager stille',v:r=>idle(r)??'',s:r=>idle(r)??-1,h:r=>{const a=idle(r);return a==null?'':'<span'+(a>=LATE?' class="late"':'')+' title="Dager siden siste endring eller notat">'+a+'</span>'},c:'num'}
+};
+const TAB_COLS={
+  ticket:['date','no','regnr','category','desc','sender','status','follow','idle'],
+  preclaim:['date','no','link','regnr','opnr','amount','sender','status','follow','idle'],
+  claim:['date','no','link','regnr','opnr','amount','sender','status','follow','idle'],
+  all:['date','type','no','regnr','desc','sender','status','follow','idle']
+};
+const DESC_FIRST=['date','idle','amount'];
+
+/* ---------- remembered view (per browser) ---------- */
+const VIEW_KEY='zeekr-view';
+function loadView(){try{return JSON.parse(localStorage.getItem(VIEW_KEY)||'{}')||{}}catch{return {}}}
+function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({tab,sender:wantSender??$('fSender').value,status:wantStatus??$('fStatus').value,sorts}))}catch{}}
+const saved=loadView();
+if(saved.sorts&&typeof saved.sorts==='object')for(const t of TABS){const s=saved.sorts[t];if(s&&COLS[s.k]&&TAB_COLS[t].includes(s.k)&&(s.dir==='asc'||s.dir==='desc'))sorts[t]={k:s.k,dir:s.dir}}
+let wantSender=typeof saved.sender==='string'?saved.sender:'',wantStatus=typeof saved.status==='string'?saved.status:'';
+let memSender='',memMe='';
+function lastSender(){try{return localStorage.getItem('zeekr-sender')||memSender}catch{return memSender}}
+function setLastSender(n){memSender=n;try{localStorage.setItem('zeekr-sender',n)}catch{}}
+function myName(){let n;try{n=localStorage.getItem('zeekr-me')||memMe}catch{n=memMe}return SENDERS.includes(n)?n:''}
+function setMyName(n){memMe=n;if(SENDERS.includes(n))me=n;try{localStorage.setItem('zeekr-me',n)}catch{}}
+
+/* ---------- toast with undo ---------- */
+let toastAct=null;
+function toastHost(){const host=$('dlg').open?$('dlg'):document.body;if($('toast').parentNode!==host)host.append($('toast'))}
+function toast(t,label,act){
+  toastHost();
+  $('toastT').textContent=t;toastAct=act||null;
+  $('toastBtn').hidden=!act;if(act)$('toastBtn').textContent=label||'Angre';
+  $('toast').classList.add('on');clearTimeout(toast.t);
+  toast.t=setTimeout(()=>{$('toast').classList.remove('on');$('toastBtn').hidden=true;toastAct=null},act?9000:2600);
+}
+$('toastBtn').addEventListener('click',async()=>{
+  const a=toastAct;toastAct=null;$('toast').classList.remove('on');$('toastBtn').hidden=true;
+  if(a){try{await a()}catch(e){toast(errText(e))}}
+});
+function msg(t){const e=$('msg');e.textContent=t||'';e.hidden=!t}
+
+/* ---------- tabs, filters, figures ---------- */
+function tabLabel(t){return t==='all'?'Alle':TYPES[t].tab}
+function renderTabs(){
+  const all=live();
+  $('tabs').innerHTML=TABS.map(t=>{
+    const list=t==='all'?all:all.filter(r=>r.type===t);
+    return '<a href="#'+(t==='all'?'alle':t+'s')+'"'+(t===tab?' aria-current="page"':'')+'>'+tabLabel(t)+'<small>'+list.filter(isOpen).length+' åpne</small></a>';
+  }).join('');
+}
+const SPECIAL=[['','Alle unntatt lukkede'],['open','Alle åpne'],['zeekr','Venter på Zeekr'],['us','Hos oss – Zeekr venter på oss'],['follow','Følg opp i dag'],['late','Stille i '+LATE+'+ dager'],['closed','Avsluttet'],['deleted','Slettede']];
+function renderStatusFilter(){
+  const sel=$('fStatus'),cur=wantStatus??sel.value;
+  const list=tab==='all'?[...new Set(Object.values(TYPES).flatMap(t=>t.status))]:TYPES[tab].status;
+  sel.innerHTML=SPECIAL.map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'<optgroup label="Status">'+list.map(s=>'<option value="s:'+esc(s)+'">'+esc(s)+'</option>').join('')+'</optgroup>';
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
+  wantStatus=null;
+}
+function renderSenderFilter(){
+  const sel=$('fSender'),cur=wantSender??sel.value;
+  const extra=[...new Set(live().map(senderName).filter(n=>n&&!SENDERS.includes(n)))].sort((a,b)=>a.localeCompare(b,'nb'));
+  sel.innerHTML='<option value="">Alle</option>'+[...SENDERS,...extra].map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  const has=[...sel.options].some(o=>o.value===cur);
+  sel.value=has?cur:'';
+  if(has||loaded)wantSender=null;
+  const mine=myName();
+  $('mine').setAttribute('aria-pressed',String(!!mine&&sel.value===mine));
+  $('mine').textContent=mine?'Mine saker ('+mine+')':'Mine saker';
+}
+function renderSortSelect(){
+  const s=sorts[tab];
+  $('fSort').innerHTML=TAB_COLS[tab].flatMap(k=>{
+    const first=DESC_FIRST.includes(k)?'desc':'asc',second=first==='desc'?'asc':'desc';
+    const word=d=>k==='date'?(d==='desc'?'nyeste først':'eldste først'):k==='follow'?(d==='asc'?'snarest først':'senest først'):d==='asc'?'stigende':'synkende';
+    return [first,second].map(d=>'<option value="'+k+':'+d+'">'+COLS[k].l+' – '+word(d)+'</option>');
+  }).join('');
+  $('fSort').value=s.k+':'+s.dir;
+}
+function matchStatus(r,st){
+  if(st==='deleted')return !!r.deleted;
+  if(r.deleted)return false;
+  if(st==='')return r.status!=='Lukket';
+  if(st==='open')return isOpen(r);
+  if(st==='zeekr')return isOpen(r)&&!isUs(r);
+  if(st==='us')return isUs(r);
+  if(st==='follow')return isDue(r);
+  if(st==='late')return isOpen(r)&&isLate(r);
+  if(st==='closed')return !isOpen(r);
+  if(st.startsWith('s:'))return r.status===st.slice(2);
+  return true;
+}
+function baseFilter(ignoreSender){
+  const q=$('q').value.trim().toLowerCase();
+  const terms=q?q.split(/\s+/):[];
+  const snd=ignoreSender?'':$('fSender').value;
+  const from=$('fFrom').value,to=$('fTo').value;
+  return r=>{
+    if(tab!=='all'&&r.type!==tab)return false;
+    if(snd&&senderName(r)!==snd)return false;
+    if(from&&(r.date||'')<from)return false;
+    if(to&&(r.date||'')>to)return false;
+    if(terms.length){
+      const hay=[TYPES[r.type].label,r.no,r.link,r.regnr,r.vin,r.ao,r.km,r.model,r.category,r.opnr,r.amount,r.desc,r.status,fmtDate(r.date),r.date,senderName(r),...notesOf(r.id).map(l=>l.text)].join(' ').toLowerCase();
+      if(!terms.every(t=>hay.includes(t)))return false;
+    }
+    return true;
+  };
+}
+function filtered(){
+  const base=baseFilter(false),st=$('fStatus').value;
+  return [...rows.values()].filter(r=>base(r)&&matchStatus(r,st));
+}
+function sortRows(list){
+  const {k,dir}=sorts[tab],col=COLS[k],f=col.s||col.v,m=dir==='asc'?1:-1;
+  const empty=v=>v===''||v==null||v==='9999'||v===-1;
+  return list.sort((a,b)=>{
+    const x=f(a),y=f(b);
+    const ex=empty(x),ey=empty(y);
+    if(ex!==ey)return ex?1:-1;
+    const c=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'nb',{numeric:true});
+    return c*m||String(b.createdAt||'').localeCompare(String(a.createdAt||''));
+  });
+}
+function renderFigs(scope){
+  const st=$('fStatus').value;
+  const open=scope.filter(isOpen);
+  const zeekr=open.filter(r=>!isUs(r)).length,us=open.filter(isUs).length,due=scope.filter(isDue).length,late=open.filter(isLate).length;
+  const figs=[
+    ['zeekr',zeekr,'venter på Zeekr',''],
+    ['us',us,'hos oss – Zeekr venter på oss',us?'hot':''],
+    ['follow',due,'skal følges opp i dag',due?'hot':''],
+    ['late',late,'stille i '+LATE+'+ dager',late?'hot':''],
+    [null,scope.filter(r=>(r.date||'').startsWith(today().slice(0,7))).length,'sendt denne måneden','']
+  ];
+  if(tab==='claim')figs.push([null,nf.format(scope.filter(r=>isNum(r.amount)).reduce((a,r)=>a+r.amount,0))+' kr','sum claimbeløp','']);
+  $('figs').innerHTML=figs.map(([f,n,l,c])=>f?'<button type="button" class="fig '+c+'" data-f="'+f+'" aria-pressed="'+(st===f)+'"><b>'+esc(n)+'</b><span>'+esc(l)+'</span></button>':'<div class="fig static"><b>'+esc(n)+'</b><span>'+esc(l)+'</span></div>').join('');
+}
+function renderPeople(scope){
+  const cur=$('fSender').value;
+  const extra=[...new Set(scope.map(senderName).filter(n=>n&&!SENDERS.includes(n)))];
+  $('people').innerHTML=[...SENDERS,...extra].map(n=>{
+    const open=scope.filter(r=>isOpen(r)&&senderName(r)===n);
+    if(!open.length&&!SENDERS.includes(n))return '';
+    const late=open.filter(isLate).length,us=open.filter(isUs).length;
+    const oldest=open.reduce((m,r)=>Math.max(m,age(r)??0),0);
+    const bits=[open.length+' åpne'];
+    if(us)bits.push('<span class="h">'+us+' hos oss</span>');
+    if(late)bits.push('<span class="h">'+late+' stille</span>');
+    if(open.length)bits.push('eldste '+oldest+' d');
+    return '<button type="button" data-p="'+esc(n)+'" aria-pressed="'+(cur===n)+'"><b>'+esc(n)+'</b> · '+bits.join(' · ')+'</button>';
+  }).join('');
+}
+let renderTok=0,lastId=null;
+async function render(){
+  const tok=++renderTok;
+  if(user){
+    const ids=new Set();
+    for(const r of rows.values())[r.senderId,r.createdBy,r.updatedBy,r.deletedBy].forEach(i=>i&&ids.add(i));
+    for(const list of notes.values())list.forEach(l=>l.by&&ids.add(l.by));
+    if(me)ids.add(me);
+    if(ids.size){try{const ps=await user.profiles([...ids]);if(tok!==renderTok)return;names={...names,...ps}}catch{if(tok!==renderTok)return}}
+  }
+  const focusId=document.activeElement?.closest?.('#tbl tr[data-id]')?.dataset.id;
+  renderTabs();renderSenderFilter();renderSortSelect();
+  const cols=TAB_COLS[tab],srt=sorts[tab];
+  $('tbl').tHead.innerHTML='<tr>'+cols.map(k=>{
+    const on=srt.k===k;
+    return '<th data-l="'+COLS[k].l+'"'+(on?' aria-sort="'+(srt.dir==='asc'?'ascending':'descending')+'"':'')+'><button type="button" data-sort="'+k+'">'+COLS[k].l+(on?'<span aria-hidden="true">'+(srt.dir==='asc'?' ▲':' ▼')+'</span>':'')+'</button></th>';
+  }).join('')+'</tr>';
+  const list=sortRows(filtered());
+  $('tbl').tBodies[0].innerHTML=list.map(r=>'<tr data-id="'+esc(r.id)+'" tabindex="0">'+cols.map(k=>'<td'+(COLS[k].c?' class="'+COLS[k].c+'"':'')+'>'+COLS[k].h(r)+'</td>').join('')+'</tr>').join('');
+  if(focusId)focusRow(focusId);
+  const scope=(tab==='all'?live():live().filter(r=>r.type===tab));
+  const lbl=tab==='all'?'saker':tabLabel(tab).toLowerCase();
+  $('empty').hidden=!!list.length;
+  if(!list.length)$('empty').textContent=loadErr?'Sakene kunne ikke lastes – se meldingen over.':!loaded?'Laster saker …':scope.length||$('fStatus').value==='deleted'?'Ingen saker passer søket eller filtrene.':('Ingen '+lbl+' registrert ennå.'+(canWrite?' Trykk «'+$('add').textContent+'» for å legge inn den første.':''));
+  const base=baseFilter(false),seen=live().filter(base);
+  const hid=$('fStatus').value?0:seen.filter(r=>r.status==='Lukket').length;
+  const delView=$('fStatus').value==='deleted';
+  const tot=delView?[...rows.values()].filter(r=>r.deleted&&(tab==='all'||r.type===tab)).length:scope.length;
+  $('count').textContent=list.length+' av '+tot+' '+(delView?'slettede':lbl)+' vises'+(hid?' · '+hid+' lukkede er skjult (velg «Lukket» i Status for å se dem)':'');
+  renderFigs(seen);renderPeople(live().filter(baseFilter(true)));
+  if($('dlg').open){if(editId)refreshDialog();else if(!saving)checkWarn()}
+}
+function focusRow(id){
+  const tr=[...$('tbl').tBodies[0].rows].find(t=>t.dataset.id===id);
+  if(tr)tr.focus({preventScroll:true});
+}
+function updateAddLabel(){$('add').textContent='+ Ny '+(tab==='all'?'sak':TYPES[tab].label)}
+function setStatusFilter(v){$('fStatus').value=v;saveView();return render()}
+function setSender(n){$('fSender').value=n;saveView();return render()}
+
+function route(){
+  const h=location.hash.slice(1);
+  tab=h==='alle'?'all':h==='preclaims'?'preclaim':h==='claims'?'claim':h==='tickets'?'ticket':(TABS.includes(saved.tab)&&!h?saved.tab:'ticket');
+  updateAddLabel();renderStatusFilter();saveView();render();
+}
+window.addEventListener('hashchange',route);
+['q','fFrom','fTo'].forEach(id=>$(id).addEventListener('input',render));
+['fSender','fStatus'].forEach(id=>$(id).addEventListener('input',()=>{saveView();render()}));
+$('fSort').addEventListener('change',e=>{const [k,dir]=e.target.value.split(':');sorts[tab]={k,dir};saveView();render()});
+$('reset').addEventListener('click',()=>{['q','fFrom','fTo'].forEach(id=>$(id).value='');$('fSender').value='';$('fStatus').value='';sorts[tab]={k:'date',dir:'desc'};saveView();render()});
+$('figs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;const f=b.dataset.f;setStatusFilter($('fStatus').value===f?'':f).then(()=>$('figs').querySelector('[data-f="'+f+'"]')?.focus())});
+$('people').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;setSender($('fSender').value===p?'':p).then(()=>[...$('people').querySelectorAll('[data-p]')].find(x=>x.dataset.p===p)?.focus())});
+$('tbl').tHead.addEventListener('click',e=>{
+  const b=e.target.closest('[data-sort]');if(!b)return;
+  const k=b.dataset.sort,s=sorts[tab];
+  if(s.k===k)s.dir=s.dir==='asc'?'desc':'asc';else{s.k=k;s.dir=DESC_FIRST.includes(k)?'desc':'asc'}
+  saveView();
+  render().then(()=>$('tbl').tHead.querySelector('[data-sort="'+k+'"]')?.focus());
+});
+$('tbl').tBodies[0].addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openForm(tr.dataset.id)});
+$('tbl').tBodies[0].addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const tr=e.target.closest('tr[data-id]');if(tr){e.preventDefault();openForm(tr.dataset.id)}}});
+
+/* mine saker */
+$('mineList').innerHTML=SENDERS.map(n=>'<button type="button" data-n="'+esc(n)+'">'+esc(n)+'</button>').join('');
+function togglePop(show){$('minePop').hidden=!show;$('mineSwitch').setAttribute('aria-expanded',String(show));if(show)($('mineList').querySelector('[data-n="'+myName()+'"]')||$('mineList').querySelector('button')).focus()}
+$('mine').addEventListener('click',()=>{
+  if($('mine').getAttribute('aria-pressed')==='true'){setSender('');return}
+  const n=myName();
+  if(n){setSender(n);return}
+  togglePop($('minePop').hidden);
+});
+$('mineSwitch').addEventListener('click',()=>togglePop($('minePop').hidden));
+$('mineList').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;setMyName(b.dataset.n);togglePop(false);setSender(b.dataset.n);$('mine').focus()});
+document.addEventListener('click',e=>{if(!$('minePop').hidden&&!e.target.closest('.minewrap'))togglePop(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('minePop').hidden){togglePop(false);$('mineSwitch').focus()}});
+
+/* ---------- export ---------- */
+function exportRows(){
+  const list=sortRows(filtered());
+  const head=['Type','Nr','Knyttet til','Sendt dato','Sendt av','Status','Følg opp','Dager åpen','Dager stille','Modell','Regnr','VIN','AO-nr','Km','Kategori','Op.nr','Beløp','Beskrivelse','Notater'];
+  const body=list.map(r=>[TYPES[r.type].label,r.no,r.link,fmtDate(r.date),senderName(r),r.status,isOpen(r)?fmtDate(r.follow):'',age(r)??'',idle(r)??'',r.model,r.regnr,r.vin,r.ao,xlNum(r.km),r.category,r.opnr,xlNum(r.amount),r.desc,notesOf(r.id).slice().sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(l=>fmtLocalDay(l.at)+': '+l.text).join(' | ')]);
+  return [head,...body];
+}
+const cell=v=>'"'+String(v??'').replace(/[\t\r\n]+/g,' ').replace(/"/g,'""')+'"';
+$('copy').addEventListener('click',async()=>{
+  const tsv=exportRows().map(r=>r.map(cell).join('\t')).join('\r\n');
+  try{await navigator.clipboard.writeText(tsv);toast('Kopiert – lim inn i Excel')}catch{toast('Kunne ikke kopiere')}
+});
+$('exp').addEventListener('click',async()=>{
+  const csv='﻿'+exportRows().map(r=>r.map(cell).join(';')).join('\r\n');
+  try{await downloads.save({filename:'zeekr-'+(tab==='all'?'alle':TYPES[tab].tab.toLowerCase())+'-'+today()+'.csv',data:csv})}
+  catch(e){if(e?.code!=='declined')toast('Nedlasting er ikke tilgjengelig her – bruk «Kopier til Excel»')}
+});
+
+/* ---------- form ---------- */
+let editId=null,orig=null,saving=false,deleting=false,dupOk='';
+const opts=(sel,list)=>{sel.innerHTML=list.map(v=>'<option value="'+esc(v)+'">'+esc(v||'—')+'</option>').join('')};
+$('fType').innerHTML=Object.entries(TYPES).map(([k,t])=>'<option value="'+k+'">'+t.label+'</option>').join('');
+opts($('fModel'),MODELS);opts($('fCat'),CATS);
+$('tmpl').innerHTML=TEMPLATES.map(t=>'<button type="button" data-t="'+esc(t)+'">'+esc(t.replace(/[: ]+$/,'').replace(' ___',' …'))+'</button>').join('');
+function applyType(keepStatus){
+  const ty=$('fType').value,t=TYPES[ty],cur=$('fStat').value;
+  $('lNo').textContent=t.no;
+  $('wLink').hidden=!t.link;$('lLink').textContent=t.link;
+  $('wCat').hidden=ty!=='ticket';
+  $('wOp').hidden=ty==='ticket';
+  $('wAmt').hidden=!t.amt;$('lAmt').textContent=t.amt;
+  opts($('fStat'),t.status);
+  $('fStat').value=keepStatus&&t.status.includes(cur)?cur:'Sendt';
+  if(!editId)$('dTitle').textContent='Ny '+t.label;
+  checkWarn();
+}
+$('fType').addEventListener('change',()=>{applyType(true);$('quick').hidden=true});
+function setWho(name){const sel=$('fWho');const list=SENDERS.includes(name)||!name?SENDERS:[...SENDERS,name];sel.innerHTML='<option value="">Velg …</option>'+list.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');sel.value=name||''}
+const norm=v=>String(v||'').toUpperCase().replace(/[\s-]+/g,'');
+function sameCar(a,reg,vin){
+  const r1=norm(reg),v1=norm(vin);
+  return (r1&&norm(a.regnr)===r1)||(v1&&norm(a.vin)===v1);
+}
+function checkWarn(){
+  const out=[];
+  const no=$('fNo').value.trim().toLowerCase(),ty=$('fType').value;
+  const d=no&&live().find(r=>r.id!==editId&&r.type===ty&&String(r.no||'').trim().toLowerCase()===no);
+  if(d)out.push('Obs: '+TYPES[ty].label+' '+d.no+' er allerede registrert ('+fmtDate(d.date)+').');
+  if(!editId){
+    const car=live().filter(r=>isOpen(r)&&sameCar(r,$('fReg').value,$('fVin').value));
+    if(car.length)out.push('Bilen har '+car.length+' åpen'+(car.length>1?'e':'')+' sak'+(car.length>1?'er':'')+': '+car.slice(0,3).map(r=>TYPES[r.type].label+' '+r.no+' ('+senderName(r)+')').join(', ')+(car.length>3?' …':''));
+  }
+  $('fWarn').textContent=out.join('\n');
+}
+['fNo','fReg','fVin'].forEach(id=>$(id).addEventListener('input',checkWarn));
+$('frm').querySelector('.fol').addEventListener('click',e=>{
+  const b=e.target.closest('[data-add]');if(!b)return;
+  const n=+b.dataset.add;$('fFollow').value=n?plusDays(n):'';
+});
+
+function openForm(id,pre){
+  const r=id?rows.get(id):null;
+  if(id&&!r)return;
+  if((id||null)!==editId)deleting=false;
+  editId=id||null;orig=r?{...r}:null;lastId=id||(pre?lastId:null);dupOk='';
+  const src=r||pre||{};
+  $('frm').reset();
+  $('fType').value=src.type||(tab==='all'?'ticket':tab);
+  applyType(false);
+  $('fNo').value=src.no??'';$('fLink').value=src.link??'';$('fDate').value=src.date||(r?'':today());
+  if(r&&TYPES[r.type].status.includes(r.status))$('fStat').value=r.status;
+  $('fModel').value=MODELS.includes(src.model)?src.model:'';$('fReg').value=src.regnr??'';
+  $('fVin').value=src.vin??'';$('fAo').value=src.ao??'';$('fKm').value=src.km??'';$('fCat').value=CATS.includes(src.category)?src.category:'';
+  $('fOp').value=src.opnr??'';$('fAmt').value=isNum(src.amount)?String(src.amount).replace('.',','):(src.amount??'');$('fDesc').value=src.desc??'';$('fNote').value='';
+  $('fFollow').value=isDay(src.follow)?src.follow:'';
+  setWho(r?(r.sender||''):(src.sender||defaultSender()));
+  checkWarn();
+  $('dTitle').textContent=r?TYPES[r.type].label+' '+(r.no||'')+(r.deleted?' (slettet)':''):'Ny '+TYPES[$('fType').value].label+(pre?' fra '+TYPES[pre.fromType].label.toLowerCase()+' '+pre.link:'');
+  $('logBox').hidden=!r;
+  const ro=!canWrite||!!r?.deleted;
+  $('del').hidden=!r||!canWrite;$('del').textContent=r?.deleted?'Slett for godt':'Slett';$('delOk').hidden=true;
+  $('restore').hidden=!r?.deleted||!canWrite;
+  $('closeCase').hidden=!r||ro;
+  if(r)$('closeCase').textContent=r.status==='Lukket'?'Gjenåpne':'Lukk saken';
+  const child=r&&TYPES[r.type].child;
+  $('spawn').hidden=!child||ro;
+  if(child)$('spawn').textContent='+ '+TYPES[child].label+' fra denne';
+  $('frm').querySelectorAll('.dbody input,.dbody select,.dbody textarea,.fol button').forEach(e=>e.disabled=ro);
+  $('save').hidden=ro;$('noteRow').hidden=ro;$('tmpl').hidden=ro;
+  $('cancel').textContent=ro?'Lukk':'Avbryt';
+  renderQuick(r,ro);
+  refreshDialog();
+  if(!$('dlg').open)$('dlg').showModal();
+  if($('toast').classList.contains('on'))toastHost();
+  $('dlg').querySelector('.dbody').scrollTop=0;$('dlg').scrollTop=0;
+  (r?$('dClose'):$('fNo')).focus();
+}
+function renderQuick(r,ro){
+  if(!r||ro){$('quick').hidden=true;$('quick').innerHTML='';return}
+  const btns=(isOpen(r)?['<button type="button" data-q="purret">Purret Zeekr (+7 d)</button>']:[]).concat(TYPES[r.type].quick.filter(s=>s!==r.status).map(s=>'<button type="button" class="st" data-q="s:'+esc(s)+'">'+esc(s)+'</button>'));
+  $('quick').innerHTML=btns.join('');$('quick').hidden=false;
+}
+function staleStatus(){
+  const cur=editId?rows.get(editId):null;
+  if(!cur||!orig||cur.status===orig.status)return false;
+  const keep=$('fNote').value;
+  openForm(editId);$('fNote').value=keep;
+  $('fWarn').textContent='Obs: '+(names[cur.updatedBy]?.name||'noen')+' har nettopp endret status til «'+cur.status+'». Saken er lastet på nytt – sjekk og trykk igjen.';
+  return true;
+}
+$('quick').addEventListener('click',e=>{
+  const b=e.target.closest('[data-q]');if(!b||!editId||saving||staleStatus())return;
+  const q=b.dataset.q;
+  if(q==='purret'){
+    $('fFollow').value=plusDays(7);
+    const n=$('fNote').value.trim();$('fNote').value=n?'Purret Zeekr – '+n:'Purret Zeekr';
+    if($('fStat').value==='Sendt')$('fStat').value='Venter på svar';
+  }else $('fStat').value=q.slice(2);
+  $('frm').requestSubmit();
+});
+$('tmpl').addEventListener('click',e=>{
+  const b=e.target.closest('[data-t]');if(!b)return;
+  const t=b.dataset.t,n=$('fNote');
+  n.value=n.value.trim()?n.value.trim()+'\n'+t:t;
+  n.focus();
+  const i=n.value.lastIndexOf('___');
+  if(i>=0)n.setSelectionRange(i,i+3);else n.setSelectionRange(n.value.length,n.value.length);
+});
+function related(r){
+  const out=[],seen=new Set([r.id]);
+  const add=(x,why)=>{if(!seen.has(x.id)){seen.add(x.id);out.push([x,why])}};
+  const t=TYPES[r.type];
+  const no=String(r.no||'').trim().toLowerCase(),link=String(r.link||'').trim().toLowerCase();
+  for(const x of live()){
+    if(t.parent&&link&&x.type===t.parent&&String(x.no||'').trim().toLowerCase()===link)add(x,'Knyttet til');
+  }
+  for(const x of live()){
+    if(t.child&&no&&x.type===t.child&&String(x.link||'').trim().toLowerCase()===no)add(x,'Laget fra denne');
+  }
+  for(const x of live())if(sameCar(x,r.regnr,r.vin))add(x,'Samme bil');
+  return out;
+}
+function refreshDialog(){
+  const r=editId?rows.get(editId):null;
+  if(!r){$('dMeta').textContent='';$('relBox').hidden=true;return}
+  if(orig&&r.deleted!==orig.deleted&&!deleting&&!saving){
+    const keep=$('fNote').value,dirty=isDirty();
+    openForm(editId);$('fNote').value=keep;
+    if(r.deleted)$('fWarn').textContent=(names[r.deletedBy]?.name||'Noen')+' slettet saken mens du hadde den åpen.'+(dirty?' Endringene dine ble ikke lagret.':'');
+    return;
+  }
+  const rel=related(r);
+  $('relBox').hidden=!rel.length;
+  setHtml($('relList'),rel.map(([x,why])=>'<li><button type="button" data-id="'+esc(x.id)+'"><b>'+esc(TYPES[x.type].label+' '+(x.no||''))+'</b><span class="pill'+(isOpen(x)?'':' ok')+'">'+esc(x.status)+'</span><small>'+esc(why+' · '+fmtDate(x.date)+' · '+senderName(x))+'</small></button></li>').join(''));
+  const log=notesOf(editId).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  setHtml($('logList'),log.length?log.map(l=>'<li>'+esc(l.text)+'<small>'+esc(fmtStamp(l.at))+(l.by?' · '+esc(names[l.by]?.name||'Ukjent'):'')+'</small></li>').join(''):'<li><small>Ingen notater ennå.</small></li>');
+  $('dMeta').textContent='Registrert '+fmtStamp(r.createdAt)+(r.createdBy?' av '+(names[r.createdBy]?.name||'ukjent'):'')+(r.updatedAt&&r.updatedAt!==r.createdAt?' · Sist endret '+fmtStamp(r.updatedAt)+(r.updatedBy?' av '+(names[r.updatedBy]?.name||'ukjent'):''):'')+(r.deleted?' · Slettet '+fmtStamp(r.deletedAt)+(r.deletedBy?' av '+(names[r.deletedBy]?.name||'ukjent'):''):'');
+  if(orig&&r.updatedAt!==orig.updatedAt&&!saving)$('fWarn').textContent='Obs: '+(names[r.updatedBy]?.name||'noen')+' har endret saken mens du har den åpen. Bare feltene du selv endrer blir lagret.';
+}
+function setHtml(el,html){if(el._h===html)return;const fid=document.activeElement?.closest?.('[data-id]')?.dataset.id;el._h=html;el.innerHTML=html;if(fid&&el.contains(document.activeElement)===false){const t=[...el.querySelectorAll('[data-id]')].find(x=>x.dataset.id===fid);if(t)t.focus()}}
+function defaultSender(){const m=myName();if(m)return m;const l=lastSender();return SENDERS.includes(l)?l:''}
+function isDirty(){
+  if(!orig)return false;
+  if($('fNote').value.trim())return true;
+  const d=readForm();
+  return FIELDS.some(k=>!same(d[k],orig[k]));
+}
+function guardDirty(){if(isDirty()){$('fWarn').textContent='Du har ulagrede endringer. Lagre eller trykk Avbryt først.';$('save').focus();return true}return false}
+$('relList').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b&&!busy()&&!guardDirty())openForm(b.dataset.id)});
+$('spawn').addEventListener('click',()=>{
+  const r=editId?rows.get(editId):null;if(!r||busy()||guardDirty())return;
+  const child=TYPES[r.type].child;if(!child)return;
+  openForm(null,{type:child,fromType:r.type,link:r.no,regnr:r.regnr,vin:r.vin,model:r.model,ao:r.ao,km:r.km,desc:r.desc,sender:defaultSender()||r.sender,opnr:r.opnr,amount:child==='claim'?r.amount:''});
+});
+const busy=()=>saving||deleting;
+function closeDlg(force){if(!force&&busy())return;if($('dlg').open)$('dlg').close()}
+$('dlg').addEventListener('close',()=>{editId=null;orig=null;if($('toast').parentNode!==document.body)document.body.append($('toast'));if(lastId)focusRow(lastId)});
+$('dlg').addEventListener('cancel',e=>{if(busy()||(canWrite&&!orig?.deleted&&guardDirty()))e.preventDefault()});
+$('dClose').addEventListener('click',()=>{if(busy())return;if(canWrite&&!orig?.deleted&&guardDirty())return;closeDlg()});
+$('cancel').addEventListener('click',()=>closeDlg());
+$('closeCase').addEventListener('click',()=>{
+  if(!editId||!orig||saving||staleStatus())return;
+  $('fStat').value=orig.status==='Lukket'?'Venter på svar':'Lukket';
+  $('frm').requestSubmit();
+});
+async function setDeleted(id,flag){
+  const now=new Date().toISOString();
+  await db.doc('cases/'+id).update(flag?{deleted:true,deletedAt:now,deletedBy:me}:{deleted:false,deletedAt:'',deletedBy:''});
+}
+$('del').addEventListener('click',async()=>{
+  const r=editId?rows.get(editId):null;if(!r||deleting)return;
+  if(orig?.deleted){$('del').hidden=true;$('delOk').hidden=false;$('delOk').focus();return}
+  const id=r.id;deleting=true;
+  try{
+    await setDeleted(id,true);
+    lastId=null;closeDlg(true);
+    toast(TYPES[r.type].label+' '+r.no+' er slettet','Angre',async()=>{await setDeleted(id,false);toast('Gjenopprettet')});
+  }catch(e){toast(errText(e))}
+  finally{deleting=false}
+});
+$('restore').addEventListener('click',async()=>{
+  const id=editId;if(!id)return;
+  try{await setDeleted(id,false);closeDlg(true);toast('Gjenopprettet')}catch(e){toast(errText(e))}
+});
+$('delOk').addEventListener('click',async()=>{
+  if(!editId||deleting)return;
+  const id=editId;deleting=true;$('delOk').disabled=true;
+  try{
+    await db.doc('cases/'+id).delete();
+    for(const n of notesOf(id)){try{await db.doc('notes/'+n.id).delete()}catch{}}
+    lastId=null;closeDlg(true);toast('Slettet for godt');
+  }catch(e){toast(errText(e))}
+  finally{deleting=false;$('delOk').disabled=false}
+});
+function errText(e){
+  if(e?.code==='invalid_argument'){
+    if(canWrite){canWrite=false;$('add').hidden=true;render()}
+    return 'Du har bare lesetilgang til denne siden';
+  }
+  if(e?.code==='auth')return 'Innloggingen er utløpt – last siden på nytt';
+  if(e?.code==='quota_exceeded')return 'Databasen er full – slett gamle saker for godt';
+  return 'Kunne ikke lagre – prøv igjen';
+}
+function parseNum(raw,integer){
+  let v=String(raw).trim().replace(/\s|kr|km/gi,'');
+  if(v==='')return '';
+  if(integer){
+    if(/^\d{1,3}([.,]\d{3})+$/.test(v))v=v.replace(/[.,]/g,'');
+    return /^\d+$/.test(v)?+v:null;
+  }else{
+    if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'');
+    v=v.replace(',','.');
+  }
+  return /^-?\d+(\.\d+)?$/.test(v)?+v:null;
+}
+function readForm(){
+  const ty=$('fType').value,t=TYPES[ty];
+  const status=$('fStat').value;
+  return {
+    type:ty,no:$('fNo').value.trim(),link:t.link?$('fLink').value.trim():'',date:$('fDate').value,
+    sender:$('fWho').value,status,model:$('fModel').value,
+    regnr:$('fReg').value.trim().toUpperCase().replace(/[\s-]+/g,''),vin:$('fVin').value.trim().toUpperCase().replace(/\s+/g,''),
+    ao:$('fAo').value.trim(),km:parseNum($('fKm').value,true),category:ty==='ticket'?$('fCat').value:'',
+    opnr:ty==='ticket'?'':$('fOp').value.trim(),amount:t.amt?parseNum($('fAmt').value,false):'',desc:$('fDesc').value.trim(),
+    follow:CLOSED.has(status)?'':($('fFollow').value||'')
+  };
+}
+const same=(a,b)=>(a??'')===(b??'');
+async function addNoteDoc(caseId,text,at){
+  await db.collection('notes').doc().set({caseId,at,by:me,text});
+}
+$('frm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(saving||deleting||!db||!canWrite)return;
+  if(orig?.deleted)return;
+  const d=readForm();
+  const warn=(t,el)=>{$('fWarn').textContent=t;el.focus()};
+  if(!d.no)return warn('Fyll inn '+TYPES[d.type].no.toLowerCase()+'.',$('fNo'));
+  if(!d.date)return warn('Velg sendt dato.',$('fDate'));
+  if(!d.sender)return warn('Velg hvem saken er fra.',$('fWho'));
+  if(!TYPES[d.type].status.includes(d.status))return warn('Velg status.',$('fStat'));
+  if(d.km===null)return warn('Km-stand må være et helt tall, f.eks. 45000.',$('fKm'));
+  if(d.amount===null)return warn('Beløp må være et tall, f.eks. 12600 eller 12 600,50.',$('fAmt'));
+  if(!editId){
+    const key=d.type+'|'+d.no.toLowerCase();
+    const dup=live().find(r=>r.type===d.type&&String(r.no||'').trim().toLowerCase()===d.no.toLowerCase());
+    if(dup&&dupOk!==key){dupOk=key;return warn('Obs: '+TYPES[d.type].label+' '+dup.no+' finnes allerede ('+fmtDate(dup.date)+', '+senderName(dup)+'). Trykk Lagre en gang til hvis du vil registrere den likevel.',$('save'))}
+  }
+  saving=true;$('save').disabled=true;
+  const curId=editId;
+  const now=new Date().toISOString();
+  const note=$('fNote').value.trim();
+  try{
+    if(editId){
+      const id=editId,o=orig;
+      const changed={};
+      for(const k of FIELDS)if(!same(d[k],o[k]))changed[k]=d[k];
+      if(Object.keys(changed).length){
+        const was=rows.get(id)?.status??o.status;
+        await db.doc('cases/'+id).update({...changed,updatedAt:now,updatedBy:me});
+        if(own(changed,'status'))await addNoteDoc(id,'Status endret: '+(was||'—')+' → '+d.status,now);
+      }
+      if(note)await addNoteDoc(id,note,now);
+      closeDlg(true);
+      if(own(changed,'status')){
+        const prev={status:o.status,follow:o.follow||''};
+        toast(TYPES[d.type].label+' '+d.no+': '+d.status,'Angre',async()=>{
+          const cur=rows.get(id);
+          if(!cur||cur.deleted||cur.updatedAt!==now||cur.status!==d.status){toast('Kan ikke angre – saken er endret etterpå');return}
+          const t=new Date().toISOString();
+          await db.doc('cases/'+id).update({...prev,updatedAt:t,updatedBy:me});
+          await addNoteDoc(id,'Angret – status tilbake til '+prev.status,t);
+          toast('Angret');
+        });
+      }else toast('Lagret');
+    }else{
+      const ref=db.collection('cases').doc();
+      await ref.set({...d,deleted:false,createdAt:now,createdBy:me,updatedAt:now,updatedBy:me});
+      lastId=ref.id;
+      setLastSender(d.sender);
+      closeDlg(true);toast('Lagret');
+    }
+  }catch(err){const gone=curId&&!rows.has(curId);const t=gone?'Saken er slettet av en annen bruker – endringen ble ikke lagret':errText(err);if($('dlg').open&&editId===curId)$('fWarn').textContent=t;toast(t)}
+  finally{saving=false;$('save').disabled=false}
+});
+$('addNote').addEventListener('click',async()=>{
+  const text=$('fNote').value.trim();if(!text||!editId||!db||busy())return;
+  const id=editId;saving=true;$('addNote').disabled=true;$('fNote').value='';
+  try{
+    await addNoteDoc(id,text,new Date().toISOString());
+    toast('Notat lagt til');
+  }catch(e){if(editId===id&&!$('fNote').value)$('fNote').value=text;toast(errText(e))}
+  finally{saving=false;$('addNote').disabled=false}
+});
+
+/* ---------- data ---------- */
+route();
+$('add').addEventListener('click',()=>openForm(null));
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded)msg('Får ikke kontakt med databasen ennå. Siden prøver videre av seg selv.')},10000);
+  db=await claude.use('db');
+  if(!db){clearTimeout(timer);loaded=true;loadErr=true;msg('Logg inn for å se og registrere saker.');render();return}
+  user=await claude.use('user');
+  if(user){me=await user.id();if(SENDERS.includes(me)&&myName()!==me)setMyName(me);const c=await user.can('data.write');canWrite=c!==false}
+  $('add').hidden=!canWrite;
+  const fail=err=>{clearTimeout(timer);loaded=true;loadErr=true;msg(err?.code==='revoked'?'Tilgangen til dataene er borte. Last siden på nytt.':'Kunne ikke hente saker. Last siden på nytt.');render()};
+  let casesReady=false;
+  db.collection('cases').onSnapshot(snap=>{
+    rows.clear();
+    snap.docs.forEach(d=>{
+      const v=d.data();
+      if(!v||typeof v.type!=='string'||!own(TYPES,v.type))return;
+      const r={id:d.id};
+      for(const k of FIELDS)r[k]=v[k];
+      ['createdAt','createdBy','updatedAt','updatedBy','deletedAt','deletedBy'].forEach(k=>r[k]=typeof v[k]==='string'?v[k]:'');
+      r.senderId=typeof v.senderId==='string'?v.senderId:'';
+      r.deleted=v.deleted===true;
+      ['no','link','status','model','regnr','vin','ao','category','opnr','desc','sender'].forEach(k=>{if(r[k]!=null&&typeof r[k]!=='string')r[k]=String(r[k])});
+      if(!isDay(r.date))r.date='';
+      if(!isDay(r.follow))r.follow='';
+      rows.set(d.id,r);
+    });
+    if(!snap.metadata.fromCache){casesReady=true;loaded=true;loadErr=false;clearTimeout(timer);msg('')}
+    else if(snap.size)loaded=true;
+    if($('dlg').open&&editId&&!rows.has(editId)&&!deleting&&casesReady){closeDlg(true);toast('Saken ble slettet av en annen bruker')}
+    render();
+  },fail);
+  db.collection('notes').onSnapshot(snap=>{
+    notes.clear();
+    snap.docs.forEach(d=>{
+      const v=d.data();
+      if(!v||typeof v.caseId!=='string'||typeof v.text!=='string')return;
+      if(!notes.has(v.caseId))notes.set(v.caseId,[]);
+      notes.get(v.caseId).push({id:d.id,at:typeof v.at==='string'?v.at:'',by:typeof v.by==='string'?v.by:'',text:v.text});
+    });
+    render();
+  },()=>{});
+  downloads=await claude.use('downloads');
+  $('exp').hidden=!downloads;
+})();
+}
+</script>
+</body>
+</html>
