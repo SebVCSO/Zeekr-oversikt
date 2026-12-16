@@ -115,9 +115,8 @@
   /* ---------- innlogging ---------- */
   function showGate(text) {
     const g = $('gate'); g.hidden = false;
-    $('gWho').innerHTML = SENDERS.map(n => '<button type="button" data-n="' + n + '" aria-pressed="' + (getMe() === n) + '">' + n + '</button>').join('');
     if (text) $('gMsg').textContent = text;
-    (getMe() ? $('gPw') : $('gWho').querySelector('button')).focus();
+    $('gPw').focus();
   }
   function start() {
     $('gate').hidden = true;
@@ -132,19 +131,12 @@
     }
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await sb.auth.getSession();
-    if (data.session && getMe()) start(); else showGate();
+    if (data.session) start(); else showGate();
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); });
   }
   document.addEventListener('DOMContentLoaded', () => {
-    $('gWho').addEventListener('click', e => {
-      const b = e.target.closest('[data-n]'); if (!b) return;
-      setMe(b.dataset.n);
-      $('gWho').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-      $('gPw').focus();
-    });
     $('gForm').addEventListener('submit', async e => {
       e.preventDefault();
-      if (!getMe()) { $('gMsg').textContent = 'Velg hvem du er.'; return; }
       const pw = $('gPw').value; if (!pw) { $('gMsg').textContent = 'Skriv inn passordet.'; return; }
       const btn = $('gForm').querySelector('button[type=submit]'); btn.disabled = true; $('gMsg').textContent = 'Logger inn …';
       const { data: s } = await sb.auth.getSession();
