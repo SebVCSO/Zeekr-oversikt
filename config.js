@@ -3,5 +3,5 @@
 window.ZEEKR_CONFIG = {
   supabaseUrl: 'https://nwgwrxjyrzhrfkxpqszx.supabase.co',
   supabaseKey: 'sb_publishable_h5q7LN79K_-v688x2PHYdA_i6ALNSfz',
-  teamEmail: 'seb@vsco.no'  // brukeren du opprettet i Supabase → Authentication → Users
+  teamEmail: 'seb@vcso.no'  // brukeren du opprettet i Supabase → Authentication → Users
 };
