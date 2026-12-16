@@ -1,5 +1,5 @@
 -- Zeekr-oppfølging: kjør hele filen i Supabase → SQL Editor → New query → Run.
--- Bare brukeren team@zeekr-oversikt.no (hovedpassordet) får lese og skrive.
+-- Bare brukeren seb@vsco.no (hovedpassordet) får lese og skrive.
 -- Bruker du en annen e-post i config.js, bytt den ut i de to policy-linjene nederst.
 
 create table if not exists public.cases (
@@ -46,8 +46,8 @@ alter publication supabase_realtime add table public.cases, public.notes;
 drop policy if exists "team" on public.cases;
 drop policy if exists "team" on public.notes;
 create policy "team" on public.cases for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'team@zeekr-oversikt.no')
-  with check ((auth.jwt() ->> 'email') = 'team@zeekr-oversikt.no');
+  using ((auth.jwt() ->> 'email') = 'seb@vsco.no')
+  with check ((auth.jwt() ->> 'email') = 'seb@vsco.no');
 create policy "team" on public.notes for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'team@zeekr-oversikt.no')
-  with check ((auth.jwt() ->> 'email') = 'team@zeekr-oversikt.no');
+  using ((auth.jwt() ->> 'email') = 'seb@vsco.no')
+  with check ((auth.jwt() ->> 'email') = 'seb@vsco.no');

@@ -10,7 +10,7 @@ Siden ligger på GitHub Pages, sakene lagres i Supabase og er beskyttet av ett h
 2. **SQL Editor → New query**: lim inn hele `supabase-oppsett.sql` og trykk **Run**.
 3. **Authentication → Sign In / Providers → Email**: slå **av** «Allow new users to sign up» (ellers kan hvem som helst lage seg en bruker).
 4. **Authentication → Users → Add user → Create new user**:
-   - E-post: `team@zeekr-oversikt.no`
+   - E-post: `seb@vsco.no`
    - Passord: hovedpassordet dere skal bruke (minst 12 tegn)
    - Huk av **Auto Confirm User**
 5. **Project Settings → API** (eller knappen «Connect»): kopier **Project URL** og **anon public**-nøkkelen.
