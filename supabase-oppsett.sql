@@ -13,6 +13,11 @@ create table if not exists public.notes (
   updated_at timestamptz not null default now()
 );
 
+-- Nye Supabase-prosjekter gir ikke tabellrettigheter automatisk
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.cases, public.notes to authenticated;
+revoke all on public.cases, public.notes from anon;
+
 alter table public.cases enable row level security;
 alter table public.notes enable row level security;
 
